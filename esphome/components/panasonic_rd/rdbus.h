@@ -413,6 +413,7 @@ class TxScheduler {
 
   bool pending() const { return count_ > 0; }
   const Job *current() const { return count_ ? &q_[head_] : nullptr; }
+  uint32_t tx_started() const { return tx_start_; }
 
   // Feed every decoded message (including our own echo).
   Event on_message(const Message &m) {
@@ -492,7 +493,9 @@ class TxScheduler {
 
   // Call while waiting: reports a collision if no echo arrived in time.
   Event poll(uint32_t now, uint32_t echo_timeout_us) {
-    if (awaiting_echo_ && (uint32_t) (now - tx_start_) > echo_timeout_us) {
+    // Signed: tx_start_ can be a few ms in the future (start scheduled on a hardware
+    // timer), and an unsigned difference would wrap and time out before we even send.
+    if (awaiting_echo_ && (int32_t) (now - tx_start_) > (int32_t) echo_timeout_us) {
       awaiting_echo_ = false;
       return failed_(now);
     }

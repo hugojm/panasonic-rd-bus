@@ -78,7 +78,8 @@ void PanasonicRD::loop() {
                                : rdbus::TxScheduler::Event::NONE;
     switch (event) {
       case rdbus::TxScheduler::Event::COLLISION:
-        ESP_LOGW(TAG, "No echo of our frame; retrying");
+        ESP_LOGW(TAG, "No echo of our frame; retrying (%d ms after start)",
+                 (int) ((int32_t) (now - this->sched_.tx_started()) / 1000));
         break;
       case rdbus::TxScheduler::Event::GAVE_UP:
         ESP_LOGE(TAG, "Gave up sending a frame (no echo). Check the TX stage.");

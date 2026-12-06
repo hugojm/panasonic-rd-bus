@@ -355,6 +355,11 @@ static void test_scheduler() {
   CHECK(slow.should_start_at(1025000, 1022000, false, &at));   // loop wakes at 25 ms
   CHECK(at == 1044000);                                         // exact slot
   CHECK(!slow.should_start_at(1030000, 1022000, false, &at));  // now waiting for echo
+  // The start is still 3 ms in the future here: the echo timeout must not fire
+  // (it did on the v1 board, an unsigned wrap, and every command was resent 4x).
+  CHECK(slow.poll(1041000, 260000) == E::NONE);
+  CHECK(slow.poll(1044000 + 200000, 260000) == E::NONE);        // 200 ms in: still waiting
+  CHECK(slow.on_message(mk(f, 1044000)) == E::SENT_OK);         // echo starts at our start
   TxScheduler missed;
   missed.set_trigger(0x81);
   missed.set_reply_delay_us(44000);
