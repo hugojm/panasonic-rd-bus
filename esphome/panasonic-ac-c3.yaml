@@ -1,8 +1,8 @@
 # Example ESPHome config for the Panasonic R1/R2 bus interface.
-# Custom AC board (ESP32-C3-MINI-1). Same bus logic as panasonic-ac.yaml.
+# v1 PCB (hardware/pcb, ESP32-C3-WROOM-02). Same bus logic as panasonic-ac.yaml; tested on the W18BD3P 2026-12-06.
 # Register values, timing and the 0x81 transmit slot were confirmed on the real unit.
 esphome:
-  name: panasonic-ac-c3
+  name: panasonic-ac          # replaces the breadboard ESP32 in Home Assistant
   friendly_name: Panasonic AC
 
 esp32:
