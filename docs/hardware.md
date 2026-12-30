@@ -24,6 +24,20 @@ six resistors.
 
 Bus − is the ESP32's ground. On the PCBs there is also an SMAJ24A TVS diode across the bus.
 
+### Breadboard layout
+
+![Breadboard layout for the R1/R2 to ESP32 interface](breadboard.svg)
+
+An interactive standalone version (Step 1 / Step 2 toggle, transistor flat-side toggle,
+and hover explanations for every component and breadboard strip) is also included in
+[breadboard.html](breadboard.html) — open it locally in a browser.
+
+- Start with the **Receive** side only (columns 5–15: `Q1`, `10 kΩ`, `680 Ω`, `1 kΩ`)
+  to verify clean decodes before adding **Transmit** (columns 18–27).
+- **Transistor orientation:** with `E`, `B`, `C` in columns `9–10–11` (`Q1`) and
+  `21–22–23` (`Q2`), point the flat face **down** for `PN2222` / `2N3904` (`E-B-C`),
+  or **up** (rotated 180°) for `P2N2222A` / `BC337` (`C-B-E`).
+
 **Receive.** Q1 switches on when its base reaches ~0.65 V, i.e. at a bus voltage of about
 0.65 × (10k + 680) / 680 ≈ 10.2 V: half-way between idle (15.2 V) and the carrier dips
 (7.6 V). Idle = on, dips = off, so the collector toggles with the carrier and the firmware
