@@ -58,10 +58,11 @@ so the transmitter is silent by default.
 Other units in the thread differ (one reported up to 31 V with 100 Hz ripple), so
 **measure yours first**.
 
-## Alternative: isolated interface (designed, not built)
+## Alternative: isolated interface (built and tested by a user)
 
 If you'd rather keep the ESP32 galvanically separate from the bus, this version uses two
-optocouplers and an isolated DC-DC. It has not been built or tested.
+optocouplers and an isolated DC-DC. It has been built (breadboard and soldered) and tested
+on a CS-F50MD1E5 / CU-L50DBE5, with the values noted below; not yet on a W18BD3P.
 
 ```
                  BUS SIDE (floating)                 |        ESP32 SIDE
@@ -106,6 +107,12 @@ Zener orientation: cathode towards `+V` (it is reverse-biased in normal use).
   for 15.2 V / 7.6 V.
 - **R_TX:** start at 1 kΩ and lower it (680, 470, 330, 220 Ω) until your dips on a scope
   match the wall controller's. Don't go deeper than the wall controller does.
+
+This isolated design has been built and tested on a CS-F50MD1E5 / CU-L50DBE5 with a
+CZ-RD513C controller: 7.5 V zener (1N5236B), 0 bad frames, and transmit working with
+**R_TX = 500 Ω** (two 1 kΩ in parallel). With 1 kΩ the frames echoed correctly but the
+indoor unit ignored them. Breadboard and Perma-Proto layouts, photos and measurements:
+[r5e/panasonic-rd-bus-isolated](https://github.com/r5e/panasonic-rd-bus-isolated).
 
 Parts: MB6S bridge, H11L1, 6N137, B0505S-1W, 2N7000, BC547, 8.2 V zener, resistors
 (220R, 1k × 3, 4.7k × 4), 2 × 100 nF.

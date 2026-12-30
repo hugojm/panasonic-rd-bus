@@ -1,11 +1,11 @@
 import esphome.codegen as cg
-from esphome.components import binary_sensor, climate
+from esphome.components import binary_sensor, climate, sensor
 import esphome.config_validation as cv
 from esphome import pins
 from esphome.components.esp32 import include_builtin_idf_component
 
 DEPENDENCIES = ["esp32"]
-AUTO_LOAD = ["binary_sensor"]
+AUTO_LOAD = ["binary_sensor", "sensor"]
 
 panasonic_rd_ns = cg.esphome_ns.namespace("panasonic_rd")
 PanasonicRD = panasonic_rd_ns.class_("PanasonicRD", climate.Climate, cg.Component)
@@ -25,6 +25,12 @@ CONF_MODE_VALUES = "mode_values"
 CONF_FAN_VALUES = "fan_values"
 CONF_LOG_POLLS = "log_polls"
 CONF_FILTER_DIRTY = "filter_dirty"
+CONF_ROOM_TEMPERATURE = "room_temperature"
+CONF_ECO = "eco"
+CONF_ODOUR_WASH = "odour_wash"
+CONF_INDOOR_STATUS = "indoor_status"
+CONF_ROOM_TEMPERATURE_SCALE = "room_temperature_scale"
+CONF_ROOM_TEMPERATURE_OFFSET = "room_temperature_offset"
 
 # Register values confirmed on a W18BD3P + CZ-RD514C (captured 2026-11-21).
 MODE_KEYS = {
@@ -75,6 +81,23 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_FILTER_DIRTY): binary_sensor.binary_sensor_schema(
                 device_class="problem", icon="mdi:air-filter"
             ),
+            # Wall controller's own temperature reading: register 0x48 in its 60 s "6B" record,
+            # two 4-bit bytes (hi, lo). Observed on CS-F50MD1E5 + CZ-RD513C: 0x35 at ~25 C room.
+            cv.Optional(CONF_ROOM_TEMPERATURE): sensor.sensor_schema(
+                unit_of_measurement="°C",
+                accuracy_decimals=1,
+                device_class="temperature",
+                state_class="measurement",
+            ),
+            # Register 0x4B: bit 0 = ECO, bit 3 = odour wash (CZ-RD513C, read-only for now).
+            cv.Optional(CONF_ECO): binary_sensor.binary_sensor_schema(icon="mdi:leaf"),
+            cv.Optional(CONF_ODOUR_WASH): binary_sensor.binary_sensor_schema(icon="mdi:air-purifier"),
+            # Indoor unit register 0x70 (two bytes, meaning not yet known): first byte, raw.
+            cv.Optional(CONF_INDOOR_STATUS): sensor.sensor_schema(
+                accuracy_decimals=0, entity_category="diagnostic", icon="mdi:information-outline"
+            ),
+            cv.Optional(CONF_ROOM_TEMPERATURE_SCALE, default=0.5): cv.float_,
+            cv.Optional(CONF_ROOM_TEMPERATURE_OFFSET, default=0.0): cv.float_,
         }
     )
     .extend(cv.COMPONENT_SCHEMA),
@@ -118,3 +141,20 @@ async def to_code(config):
     if CONF_FILTER_DIRTY in config:
         sens = await binary_sensor.new_binary_sensor(config[CONF_FILTER_DIRTY])
         cg.add(var.set_filter_sensor(sens))
+    cg.add(
+        var.set_room_temperature_map(
+            config[CONF_ROOM_TEMPERATURE_SCALE], config[CONF_ROOM_TEMPERATURE_OFFSET]
+        )
+    )
+    if CONF_ECO in config:
+        sens = await binary_sensor.new_binary_sensor(config[CONF_ECO])
+        cg.add(var.set_eco_sensor(sens))
+    if CONF_ODOUR_WASH in config:
+        sens = await binary_sensor.new_binary_sensor(config[CONF_ODOUR_WASH])
+        cg.add(var.set_odour_wash_sensor(sens))
+    if CONF_INDOOR_STATUS in config:
+        sens = await sensor.new_sensor(config[CONF_INDOOR_STATUS])
+        cg.add(var.set_indoor_status_sensor(sens))
+    if CONF_ROOM_TEMPERATURE in config:
+        sens = await sensor.new_sensor(config[CONF_ROOM_TEMPERATURE])
+        cg.add(var.set_room_temperature_sensor(sens))
