@@ -4,6 +4,7 @@
 
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/climate/climate.h"
+#include "esphome/components/sensor/sensor.h"
 #include "esphome/core/component.h"
 
 #include "rdbus.h"
@@ -34,6 +35,14 @@ class PanasonicRD : public climate::Climate, public Component {
   void add_fan_value(climate::ClimateFanMode f, uint8_t v) { this->fans_.push_back({f, v}); }
   void set_log_polls(bool v) { this->log_polls_ = v; }
   void set_filter_sensor(binary_sensor::BinarySensor *s) { this->filter_sensor_ = s; }
+  void set_room_temperature_sensor(sensor::Sensor *s) { this->room_temp_sensor_ = s; }
+  void set_eco_sensor(binary_sensor::BinarySensor *s) { this->eco_sensor_ = s; }
+  void set_odour_wash_sensor(binary_sensor::BinarySensor *s) { this->odour_sensor_ = s; }
+  void set_indoor_status_sensor(sensor::Sensor *s) { this->indoor_status_sensor_ = s; }
+  void set_room_temperature_map(float scale, float offset) {
+    this->room_temp_scale_ = scale;
+    this->room_temp_offset_ = offset;
+  }
 
   void setup() override;
   void loop() override;
@@ -52,6 +61,10 @@ class PanasonicRD : public climate::Climate, public Component {
 
   void on_message_(const rdbus::Message &m);
   void publish_from_registers_();
+  void handle_room_temperature_(const rdbus::Message &m);
+  void handle_indoor_status_(const rdbus::Message &m);
+  void publish_filter_(int16_t f);
+  void publish_flags_();
 
   template<typename T> struct Mapping {
     T key;
@@ -73,6 +86,15 @@ class PanasonicRD : public climate::Climate, public Component {
   bool log_polls_{false};
   binary_sensor::BinarySensor *filter_sensor_{nullptr};
   int16_t last_filter_{-1};
+  sensor::Sensor *room_temp_sensor_{nullptr};
+  float room_temp_scale_{0.5f};
+  float room_temp_offset_{0.0f};
+  int16_t last_room_raw_{-1};
+  binary_sensor::BinarySensor *eco_sensor_{nullptr};
+  binary_sensor::BinarySensor *odour_sensor_{nullptr};
+  sensor::Sensor *indoor_status_sensor_{nullptr};
+  int16_t last_flags_{-1};
+  int32_t last_status70_{-1};
   std::vector<Mapping<climate::ClimateMode>> modes_;
   std::vector<Mapping<climate::ClimateFanMode>> fans_;
 

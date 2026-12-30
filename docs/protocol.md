@@ -79,6 +79,21 @@ Also seen, meaning unknown:
 - `E3 0C 68 00 6B 30 30 30 30 48 02 0D 50 13 44`: ASCII-like, sent with state dumps.
 - `E3 0C 65 20 61 22 62 21 64 26 63 28 68 00 09`: an alternative dump ordering.
 
+### Seen on a CS-F50MD1E5 / CU-L50DBE5 with a CZ-RD513C
+
+Same frames, timing about 2-3 % slower (carrier ~18.9 kHz, bits ~2.06 ms). Additional
+registers identified there:
+
+- **`48` (in the `6B` record): the wall controller's temperature**, as two 4-bit bytes,
+  `(hi << 4 | lo) × 0.5 °C`. There the record is `E3 0A 6B 30 30 30 30 48 03 05 4B 20 2D`
+  (26.5 °C); the W18BD3P record above decodes the same way (`48 02 0D` = 22.5 °C).
+  Confirmed by warming the controller and comparing with a reference sensor.
+- **`4B`: flags.** Bit 0 = ECO, bit 3 = odour wash (`E3 02 4B 01`, `E3 02 4B 08`, `4B 00` off).
+- **`70`: two value bytes** (`70 00 00`, `70 04 00` just after Heat was selected). This is
+  why `E1 03 70 00 00` and `E1 05 53 00 70 00 00` have odd lengths. On that unit the filter
+  flag arrives in `E1 07 66 20 53 04 70 00 00`, which the pair parser skipped.
+- Setpoint `64` runs `00`-`0F` (16-31 °C) on the CZ-RD513C.
+
 Buttons mapped one at a time (2026-11-21): OFF/ON, OPERATION, FAN SPEED, TEMP ▲/▼ and
 FILTER RESET send frames. **TIMER (SELECT, ▲/▼, SET, CANCEL), CLOCK, CHECK and A/C No.
 send nothing**: the controller keeps its clock and timers to itself and, when a timer
