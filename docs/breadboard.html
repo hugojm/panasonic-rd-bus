@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panasonic R1/R2 &#x2192; ESP32 Interactive Breadboard Layout</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --primary: #0969da;
+      --primary-text: #ffffff;
+      --secondary: #eaeef2;
+      --secondary-text: #1f2328;
+      --info-bg: #f6f8fa;
+      --badge-rx-bg: #ecfdf5;
+      --badge-rx-border: #059669;
+      --badge-rx-text: #047857;
+      --badge-tx-bg: #fffbeb;
+      --badge-tx-border: #d97706;
+      --badge-tx-text: #b45309;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --card: #161b22;
+        --border: #30363d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --primary: #2f81f7;
+        --primary-text: #ffffff;
+        --secondary: #21262d;
+        --secondary-text: #e6edf3;
+        --info-bg: #0d1117;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0 14px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .group-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .group-label {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .btn-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      background: var(--bg);
+      gap: 2px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 11px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover {
+      color: var(--text);
+    }
+
+    button.active-primary {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+
+    button.active-secondary {
+      background: var(--secondary);
+      color: var(--secondary-text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      min-width: 720px;
+      height: auto;
+      user-select: none;
+    }
+
+    .part {
+      cursor: pointer;
+      transition: filter 0.15s ease, opacity 0.25s ease;
+    }
+
+    .part:hover,
+    .part.selected {
+      filter: drop-shadow(0 0 5px rgba(9, 105, 218, 0.55));
+    }
+
+    #tx-group,
+    #strips-tx {
+      transition: opacity 0.25s ease;
+    }
+
+    .info-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--info-bg);
+      font-size: 13.5px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .info-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--primary-text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .info-text {
+      color: var(--text);
+    }
+
+    .info-placeholder {
+      color: var(--muted);
+    }
+
+    .safety-note {
+      margin: 12px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .safety-note strong {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Panasonic R1/R2 &#x2192; ESP32 Breadboard Layout</h1>
+        <p class="subtitle">Interactive wiring guide for the 2-transistor, 6-resistor interface from <code>docs/hardware.md</code></p>
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="group-wrap">
+        <span class="group-label">Build step:</span>
+        <div class="btn-group" role="group" aria-label="Build step">
+          <button id="btn-step1" type="button" class="active-primary">Step 1: Receive Only</button>
+          <button id="btn-step2" type="button">Step 2: Full RX + TX</button>
+        </div>
+      </div>
+
+      <div class="group-wrap">
+        <span class="group-label">Transistor:</span>
+        <div class="btn-group" role="group" aria-label="Transistor pinout">
+          <button id="btn-pn" type="button" class="active-secondary">PN2222 / 2N3904 (Flat &#x2193;)</button>
+          <button id="btn-bc" type="button">P2N2222A / BC337 (Flat &#x2191;)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="board-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 396" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Interactive breadboard layout for Panasonic R1/R2 to ESP32">
+        <defs>
+          <linearGradient id="bb-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#faf8f3"/>
+            <stop offset="100%" stop-color="#eeece4"/>
+          </linearGradient>
+          <linearGradient id="res-h" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f0ddb8"/>
+            <stop offset="45%" stop-color="#dfbf88"/>
+            <stop offset="100%" stop-color="#bfa068"/>
+          </linearGradient>
+          <linearGradient id="res-v" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f0ddb8"/>
+            <stop offset="45%" stop-color="#dfbf88"/>
+            <stop offset="100%" stop-color="#bfa068"/>
+          </linearGradient>
+          <linearGradient id="to92-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#374151"/>
+            <stop offset="100%" stop-color="#111827"/>
+          </linearGradient>
+          <linearGradient id="esp-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1f2937"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Clean white canvas -->
+        <rect x="0" y="0" width="900" height="396" fill="#ffffff"/>
+
+        <!-- Top status pills -->
+        <text x="20" y="29" font-size="13.5" font-weight="700" fill="#111827">Hover or tap any component or shaded breadboard strip</text>
+        <rect x="526" y="13" width="166" height="22" rx="11" fill="#ecfdf5" stroke="#059669" stroke-width="1"/>
+        <text x="609" y="28" text-anchor="middle" font-size="11.5" font-weight="700" fill="#047857">RECEIVE (Q1, cols 5&#x2013;15)</text>
+        <rect id="pill-tx" x="702" y="13" width="178" height="22" rx="11" fill="#fffbeb" stroke="#d97706" stroke-width="1" style="opacity: 0.45; transition: opacity 0.25s ease;"/>
+        <text id="pill-tx-text" x="791" y="28" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b45309" style="opacity: 0.45; transition: opacity 0.25s ease;">TRANSMIT (Q2, cols 18&#x2013;27)</text>
+
+        <!-- Main diagram area -->
+        <g transform="translate(10, 32)">
+          <!-- Breadboard body -->
+          <rect x="122" y="18" width="602" height="314" rx="10" fill="url(#bb-grad)" stroke="#c7c2b6" stroke-width="1.5"/>
+
+          <!-- Top power rail stripes & labels -->
+          <line x1="142" y1="27" x2="712" y2="27" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="142" y1="68" x2="712" y2="68" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>
+          <text x="134" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="#2563eb">&#x2212;</text>
+          <text x="134" y="60" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626">+</text>
+          <!-- Rail separator groove -->
+          <rect x="122" y="75" width="602" height="4" fill="#dfdcd3"/>
+          <!-- Center trench groove -->
+          <rect x="122" y="181" width="602" height="16" fill="#dcd8cd"/>
+          <line x1="122" y1="181" x2="724" y2="181" stroke="#c5c0b4" stroke-width="1"/>
+          <line x1="122" y1="197" x2="724" y2="197" stroke="#c5c0b4" stroke-width="1"/>
+
+          <!-- Row letters -->
+          <g font-size="11.5" font-weight="600" fill="#6b7280" text-anchor="middle">
+            <text x="134" y="100">a</text>
+            <text x="134" y="118">b</text>
+            <text x="134" y="136">c</text>
+            <text x="134" y="154">d</text>
+            <text x="134" y="172">e</text>
+            <text x="134" y="214">f</text>
+            <text x="134" y="232">g</text>
+            <text x="134" y="250">h</text>
+            <text x="134" y="268">i</text>
+            <text x="134" y="286">j</text>
+          </g>
+
+          <!-- Highlighted internal vertical copper strips (RX) -->
+          <g id="strips-rx">
+            <rect class="part" data-part="col5" x="220.5" y="203" width="15" height="86" rx="4" fill="#ef4444" fill-opacity="0.22" stroke="#ef4444" stroke-width="1" stroke-opacity="0.5"/>
+            <rect class="part" data-part="col9" x="296.5" y="203" width="15" height="86" rx="4" fill="#3b82f6" fill-opacity="0.22" stroke="#3b82f6" stroke-width="1" stroke-opacity="0.5"/>
+            <rect class="part" data-part="col10" x="315.5" y="203" width="15" height="86" rx="4" fill="#f59e0b" fill-opacity="0.26" stroke="#d97706" stroke-width="1.2" stroke-opacity="0.7"/>
+            <rect class="part" data-part="col10top" x="315.5" y="89" width="15" height="86" rx="4" fill="#3b82f6" fill-opacity="0.2" stroke="#3b82f6" stroke-width="1" stroke-opacity="0.5"/>
+            <rect class="part" data-part="col11" x="334.5" y="203" width="15" height="86" rx="4" fill="#10b981" fill-opacity="0.24" stroke="#059669" stroke-width="1.2" stroke-opacity="0.6"/>
+            <rect class="part" data-part="col15" x="410.5" y="203" width="15" height="86" rx="4" fill="#10b981" fill-opacity="0.22" stroke="#059669" stroke-width="1" stroke-opacity="0.5"/>
+          </g>
+
+          <!-- Highlighted internal vertical copper strips (TX, dimmed in Step 1) -->
+          <g id="strips-tx" style="opacity: 0.16;">
+            <rect class="part" data-part="col18" x="467.5" y="203" width="15" height="86" rx="4" fill="#f59e0b" fill-opacity="0.22" stroke="#d97706" stroke-width="1" stroke-opacity="0.5"/>
+            <rect class="part" data-part="col21" x="524.5" y="203" width="15" height="86" rx="4" fill="#3b82f6" fill-opacity="0.22" stroke="#3b82f6" stroke-width="1" stroke-opacity="0.5"/>
+            <rect class="part" data-part="col22" x="543.5" y="203" width="15" height="86" rx="4" fill="#f59e0b" fill-opacity="0.26" stroke="#d97706" stroke-width="1.2" stroke-opacity="0.7"/>
+            <rect class="part" data-part="col22top" x="543.5" y="89" width="15" height="86" rx="4" fill="#3b82f6" fill-opacity="0.2" stroke="#3b82f6" stroke-width="1" stroke-opacity="0.5"/>
+            <rect class="part" data-part="col23" x="562.5" y="203" width="15" height="86" rx="4" fill="#ef4444" fill-opacity="0.22" stroke="#dc2626" stroke-width="1.2" stroke-opacity="0.6"/>
+            <rect class="part" data-part="col27" x="638.5" y="203" width="15" height="86" rx="4" fill="#ef4444" fill-opacity="0.22" stroke="#dc2626" stroke-width="1" stroke-opacity="0.5"/>
+          </g>
+
+          <!-- Breadboard holes populated by JS -->
+          <g id="holes-layer"></g>
+
+          <!-- Active column numbers along bottom -->
+          <g font-size="11.5" font-weight="700" text-anchor="middle">
+            <text x="171" y="321" fill="#6b7280">2</text>
+            <text x="228" y="321" fill="#dc2626">5</text>
+            <text x="304" y="321" fill="#2563eb">9</text>
+            <text x="323" y="321" fill="#b45309">10</text>
+            <text x="342" y="321" fill="#059669">11</text>
+            <text x="418" y="321" fill="#059669">15</text>
+            <text x="475" y="321" fill="#d97706">18</text>
+            <text x="532" y="321" fill="#2563eb">21</text>
+            <text x="551" y="321" fill="#b45309">22</text>
+            <text x="570" y="321" fill="#dc2626">23</text>
+            <text x="646" y="321" fill="#dc2626">27</text>
+            <text x="665" y="321" fill="#2563eb">28</text>
+          </g>
+
+          <!-- Wall Controller (left) -->
+          <g class="part" data-part="bus">
+            <rect x="8" y="24" width="98" height="126" rx="8" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.4"/>
+            <text x="57" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Wall Ctrl</text>
+            <text x="57" y="122" text-anchor="middle" font-size="11.5" fill="#4b5563">R1 / R2</text>
+            <text x="57" y="138" text-anchor="middle" font-size="10.5" fill="#6b7280">0 V / ~15 V DC</text>
+
+            <rect x="78" y="42" width="22" height="16" rx="3" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+            <circle cx="89" cy="50" r="4" fill="#94a3b8" stroke="#475569" stroke-width="1"/>
+            <text x="72" y="54" text-anchor="end" font-size="11.5" font-weight="700" fill="#2563eb">Bus &#x2212;</text>
+
+            <rect x="78" y="66" width="22" height="16" rx="3" fill="#fee2e2" stroke="#dc2626" stroke-width="1.2"/>
+            <circle cx="89" cy="74" r="4" fill="#94a3b8" stroke="#475569" stroke-width="1"/>
+            <text x="72" y="78" text-anchor="end" font-size="11.5" font-weight="700" fill="#dc2626">Bus +</text>
+          </g>
+
+          <!-- External wires from Wall Controller to top rails (col 2: x=171) -->
+          <path d="M 100 50 C 125 50, 146 38, 171 38" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="171" cy="38" r="3.5" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+          <path d="M 100 74 C 125 74, 146 56, 171 56" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="171" cy="56" r="3.5" fill="#7f1d1d" stroke="#ffffff" stroke-width="1"/>
+
+          <!-- Dynamic Transistor Orientation Box (bottom left) -->
+          <g class="part" data-part="orient">
+            <rect x="8" y="164" width="98" height="104" rx="8" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.3"/>
+            <text id="orient-name" x="57" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827">PN2222 / 2N3904</text>
+            <text id="orient-title" x="57" y="196" text-anchor="middle" font-size="11" font-weight="600" fill="#4b5563">Flat side &#x2193;</text>
+            <path id="orient-shape" d="M 33 218 H 81 V 211 A 24 12 0 0 0 33 211 Z" fill="url(#to92-grad)" stroke="#000000" stroke-width="1"/>
+            <line x1="41" y1="220" x2="41" y2="236" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="57" y1="220" x2="57" y2="236" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="73" y1="220" x2="73" y2="236" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="41" y="253" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2563eb">E</text>
+            <text x="57" y="253" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">B</text>
+            <text x="73" y="253" text-anchor="middle" font-size="11.5" font-weight="800" fill="#059669">C</text>
+          </g>
+
+          <!-- ESP32 DevKit (right) -->
+          <g class="part" data-part="esp32">
+            <rect x="756" y="42" width="114" height="246" rx="8" fill="url(#esp-grad)" stroke="#475569" stroke-width="1.5"/>
+            <rect x="779" y="54" width="68" height="44" rx="4" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1"/>
+            <text x="813" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">ESP32</text>
+            <text x="813" y="89" text-anchor="middle" font-size="11" fill="#334155">WROOM</text>
+            <rect x="795" y="282" width="36" height="16" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="1.2"/>
+            <text x="813" y="274" text-anchor="middle" font-size="11" fill="#cbd5e1">USB (battery)</text>
+
+            <circle cx="756" cy="116" r="4.5" fill="#2563eb" stroke="#e2e8f0" stroke-width="1.5"/>
+            <text x="766" y="120" font-size="12" font-weight="700" fill="#93c5fd">GND</text>
+
+            <circle cx="756" cy="141" r="4.5" fill="#10b981" stroke="#e2e8f0" stroke-width="1.5"/>
+            <text x="766" y="145" font-size="12" font-weight="700" fill="#6ee7b7">GPIO26</text>
+            <text x="766" y="159" font-size="11" fill="#a7f3d0">(RX)</text>
+
+            <circle cx="756" cy="206" r="4.5" fill="#f59e0b" stroke="#e2e8f0" stroke-width="1.5"/>
+            <text x="766" y="210" font-size="12" font-weight="700" fill="#fcd34d">GPIO25</text>
+            <text x="766" y="224" font-size="11" fill="#fde68a">(TX)</text>
+          </g>
+
+          <!-- ESP32 GND wire -> top - rail col 28 (x=665, y=38) -->
+          <path d="M 665 38 C 706 38, 718 116, 756 116" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="665" cy="38" r="3.5" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+
+          <!-- ====== RECEIVE (Q1, cols 5-15) ====== -->
+          <g id="rx-group">
+            <path d="M 228 56 V 210" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="228" cy="56" r="3.5" fill="#7f1d1d" stroke="#ffffff" stroke-width="1"/>
+            <circle cx="228" cy="210" r="3.5" fill="#7f1d1d" stroke="#ffffff" stroke-width="1"/>
+
+            <path d="M 304 38 V 210" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="304" cy="38" r="3.5" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+            <circle cx="304" cy="210" r="3.5" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+
+            <path d="M 323 38 V 96" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="323" cy="38" r="3.5" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+            <circle cx="323" cy="96" r="3.5" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+
+            <!-- R1 (10k Ohm): 5h <-> 10h — Brown Black Orange Gold -->
+            <g class="part" data-part="r1">
+              <line x1="228" y1="246" x2="323" y2="246" stroke="#64748b" stroke-width="2.5"/>
+              <circle cx="228" cy="246" r="2.8" fill="#475569"/>
+              <circle cx="323" cy="246" r="2.8" fill="#475569"/>
+              <rect x="249" y="238.5" width="52" height="15" rx="4.5" fill="url(#res-h)" stroke="#a17c42" stroke-width="1"/>
+              <rect x="256" y="238.5" width="4" height="15" fill="#7c2d12"/>
+              <rect x="264" y="238.5" width="4" height="15" fill="#111827"/>
+              <rect x="272" y="238.5" width="4" height="15" fill="#ea580c"/>
+              <rect x="288" y="238.5" width="3.5" height="15" fill="#ca8a04"/>
+              <rect x="249" y="218" width="52" height="17" rx="4" fill="#faf8f3" stroke="#d6d3c8" stroke-width="1"/>
+              <text x="275" y="230.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f2937">10k &#x03A9;</text>
+            </g>
+
+            <!-- R2 (680 Ohm): 10d <-> 10g — Blue Grey Brown Gold -->
+            <g class="part" data-part="r2">
+              <line x1="323" y1="150" x2="323" y2="228" stroke="#64748b" stroke-width="2.5"/>
+              <circle cx="323" cy="150" r="2.8" fill="#475569"/>
+              <circle cx="323" cy="228" r="2.8" fill="#475569"/>
+              <rect x="315.5" y="164" width="15" height="48" rx="4.5" fill="url(#res-v)" stroke="#a17c42" stroke-width="1"/>
+              <rect x="315.5" y="171" width="15" height="4" fill="#2563eb"/>
+              <rect x="315.5" y="179" width="15" height="4" fill="#6b7280"/>
+              <rect x="315.5" y="187" width="15" height="4" fill="#7c2d12"/>
+              <rect x="315.5" y="201" width="15" height="3.5" fill="#ca8a04"/>
+              <rect x="259" y="178" width="51" height="18" rx="4" fill="#faf8f3" stroke="#d6d3c8" stroke-width="1"/>
+              <text x="284.5" y="191" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f2937">680 &#x03A9;</text>
+            </g>
+
+            <!-- R3 (1k Ohm): 11h <-> 15h — Brown Black Red Gold -->
+            <g class="part" data-part="r3">
+              <line x1="342" y1="246" x2="418" y2="246" stroke="#64748b" stroke-width="2.5"/>
+              <circle cx="342" cy="246" r="2.8" fill="#475569"/>
+              <circle cx="418" cy="246" r="2.8" fill="#475569"/>
+              <rect x="355" y="238.5" width="50" height="15" rx="4.5" fill="url(#res-h)" stroke="#a17c42" stroke-width="1"/>
+              <rect x="362" y="238.5" width="4" height="15" fill="#7c2d12"/>
+              <rect x="370" y="238.5" width="4" height="15" fill="#111827"/>
+              <rect x="378" y="238.5" width="4" height="15" fill="#dc2626"/>
+              <rect x="393" y="238.5" width="3.5" height="15" fill="#ca8a04"/>
+              <rect x="358" y="218" width="44" height="17" rx="4" fill="#faf8f3" stroke="#d6d3c8" stroke-width="1"/>
+              <text x="380" y="230.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f2937">1k &#x03A9;</text>
+            </g>
+
+            <!-- Q1 (TO-92 NPN) legs in 9i, 10i, 11i -->
+            <g class="part" data-part="q1">
+              <circle cx="304" cy="264" r="3" fill="#94a3b8" stroke="#334155" stroke-width="1"/>
+              <circle cx="323" cy="264" r="3" fill="#94a3b8" stroke="#334155" stroke-width="1"/>
+              <circle cx="342" cy="264" r="3" fill="#94a3b8" stroke="#334155" stroke-width="1"/>
+              <path id="q1-body" d="M 296 274 H 350 V 267 A 27 16 0 0 0 296 267 Z" fill="url(#to92-grad)" stroke="#000000" stroke-width="1"/>
+              <text id="q1-label" x="323" y="270" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f9fafb">Q1</text>
+              <text x="304" y="303" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2563eb">E</text>
+              <text x="323" y="303" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">B</text>
+              <text x="342" y="303" text-anchor="middle" font-size="11.5" font-weight="800" fill="#059669">C</text>
+            </g>
+
+            <!-- Green RX jumper: 15f -> ESP32 GPIO26 -->
+            <path d="M 418 210 V 141 H 756" fill="none" stroke="#faf8f3" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 418 210 V 141 H 756" fill="none" stroke="#10b981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="418" cy="210" r="3.5" fill="#065f46" stroke="#ffffff" stroke-width="1"/>
+          </g>
+
+          <!-- ====== TRANSMIT (Q2, cols 18-27, dimmed in Step 1) ====== -->
+          <g id="tx-group" style="opacity: 0.16;">
+            <path d="M 532 38 V 210" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="532" cy="38" r="3.5" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+            <circle cx="532" cy="210" r="3.5" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+
+            <path d="M 551 38 V 96" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="551" cy="38" r="3.5" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+            <circle cx="551" cy="96" r="3.5" fill="#1e3a8a" stroke="#ffffff" stroke-width="1"/>
+
+            <path d="M 646 56 V 210" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="646" cy="56" r="3.5" fill="#7f1d1d" stroke="#ffffff" stroke-width="1"/>
+            <circle cx="646" cy="210" r="3.5" fill="#7f1d1d" stroke="#ffffff" stroke-width="1"/>
+
+            <!-- R4 (1k Ohm): 18h <-> 22h — Brown Black Red Gold -->
+            <g class="part" data-part="r4">
+              <line x1="475" y1="246" x2="551" y2="246" stroke="#64748b" stroke-width="2.5"/>
+              <circle cx="475" cy="246" r="2.8" fill="#475569"/>
+              <circle cx="551" cy="246" r="2.8" fill="#475569"/>
+              <rect x="488" y="238.5" width="50" height="15" rx="4.5" fill="url(#res-h)" stroke="#a17c42" stroke-width="1"/>
+              <rect x="495" y="238.5" width="4" height="15" fill="#7c2d12"/>
+              <rect x="503" y="238.5" width="4" height="15" fill="#111827"/>
+              <rect x="511" y="238.5" width="4" height="15" fill="#dc2626"/>
+              <rect x="526" y="238.5" width="3.5" height="15" fill="#ca8a04"/>
+              <rect x="488" y="218" width="44" height="17" rx="4" fill="#faf8f3" stroke="#d6d3c8" stroke-width="1"/>
+              <text x="510" y="230.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f2937">1k &#x03A9;</text>
+            </g>
+
+            <!-- R5 (10k Ohm): 22d <-> 22g — Brown Black Orange Gold -->
+            <g class="part" data-part="r5">
+              <line x1="551" y1="150" x2="551" y2="228" stroke="#64748b" stroke-width="2.5"/>
+              <circle cx="551" cy="150" r="2.8" fill="#475569"/>
+              <circle cx="551" cy="228" r="2.8" fill="#475569"/>
+              <rect x="543.5" y="164" width="15" height="48" rx="4.5" fill="url(#res-v)" stroke="#a17c42" stroke-width="1"/>
+              <rect x="543.5" y="171" width="15" height="4" fill="#7c2d12"/>
+              <rect x="543.5" y="179" width="15" height="4" fill="#111827"/>
+              <rect x="543.5" y="187" width="15" height="4" fill="#ea580c"/>
+              <rect x="543.5" y="201" width="15" height="3.5" fill="#ca8a04"/>
+              <rect x="564" y="178" width="52" height="18" rx="4" fill="#faf8f3" stroke="#d6d3c8" stroke-width="1"/>
+              <text x="590" y="191" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f2937">10k &#x03A9;</text>
+            </g>
+
+            <!-- R6 (220 Ohm): 23h <-> 27h — Red Red Brown Gold -->
+            <g class="part" data-part="r6">
+              <line x1="570" y1="246" x2="646" y2="246" stroke="#64748b" stroke-width="2.5"/>
+              <circle cx="570" cy="246" r="2.8" fill="#475569"/>
+              <circle cx="646" cy="246" r="2.8" fill="#475569"/>
+              <rect x="583" y="238.5" width="50" height="15" rx="4.5" fill="url(#res-h)" stroke="#a17c42" stroke-width="1"/>
+              <rect x="590" y="238.5" width="4" height="15" fill="#dc2626"/>
+              <rect x="598" y="238.5" width="4" height="15" fill="#dc2626"/>
+              <rect x="606" y="238.5" width="4" height="15" fill="#7c2d12"/>
+              <rect x="621" y="238.5" width="3.5" height="15" fill="#ca8a04"/>
+              <rect x="582" y="218" width="52" height="17" rx="4" fill="#faf8f3" stroke="#d6d3c8" stroke-width="1"/>
+              <text x="608" y="230.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f2937">220 &#x03A9;</text>
+            </g>
+
+            <!-- Q2 (TO-92 NPN) legs in 21i, 22i, 23i -->
+            <g class="part" data-part="q2">
+              <circle cx="532" cy="264" r="3" fill="#94a3b8" stroke="#334155" stroke-width="1"/>
+              <circle cx="551" cy="264" r="3" fill="#94a3b8" stroke="#334155" stroke-width="1"/>
+              <circle cx="570" cy="264" r="3" fill="#94a3b8" stroke="#334155" stroke-width="1"/>
+              <path id="q2-body" d="M 524 274 H 578 V 267 A 27 16 0 0 0 524 267 Z" fill="url(#to92-grad)" stroke="#000000" stroke-width="1"/>
+              <text id="q2-label" x="551" y="270" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f9fafb">Q2</text>
+              <text x="532" y="303" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2563eb">E</text>
+              <text x="551" y="303" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">B</text>
+              <text x="570" y="303" text-anchor="middle" font-size="11.5" font-weight="800" fill="#dc2626">C</text>
+            </g>
+
+            <!-- Amber TX jumper: 18f -> ESP32 GPIO25 -->
+            <path d="M 475 210 C 475 190, 505 206, 756 206" fill="none" stroke="#faf8f3" stroke-width="5.4" stroke-linecap="round"/>
+            <path d="M 475 210 C 475 190, 505 206, 756 206" fill="none" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="475" cy="210" r="3.5" fill="#92400e" stroke="#ffffff" stroke-width="1"/>
+          </g>
+
+          <!-- "Add in Step 2" badge shown only when Step 1 is active -->
+          <g id="tx-badge" style="pointer-events: none;">
+            <rect x="498" y="96" width="128" height="24" rx="12" fill="#ffffff" stroke="#d97706" stroke-width="1.3"/>
+            <text x="562" y="112" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b45309">Add in Step 2 &#x2192;</text>
+          </g>
+        </g>
+
+        <!-- Footer legend -->
+        <text x="450" y="381" text-anchor="middle" font-size="11.5" fill="#4b5563">Shaded vertical strips show holes connected underneath (a&#x2013;e or f&#x2013;j). Start in Step 1 (Receive Only) to verify decodes safely.</text>
+      </svg>
+    </div>
+
+    <div class="info-box" id="info-box">
+      <span class="info-tag" id="info-tag">Tip</span>
+      <span class="info-text info-placeholder" id="info-text">Hover or tap any component or shaded breadboard strip to see what it does and which holes are wired together underneath.</span>
+    </div>
+
+    <p class="safety-note">
+      <strong>Safety:</strong> Switch the AC off at the breaker before touching the R1/R2 wires. This circuit is <strong>not isolated</strong> — measure Bus + vs Bus &#x2212; with a multimeter first, and run your laptop on battery when plugged into the ESP32 over USB.
+    </p>
+  </div>
+
+  <script>
+    // Populate all 30 columns of breadboard holes
+    const holesLayer = document.getElementById("holes-layer");
+    const NS = "http://www.w3.org/2000/svg";
+    const colX = (c) => 152 + (c - 1) * 19;
+    const rows = [96, 114, 132, 150, 168, 210, 228, 246, 264, 282];
+
+    function addHole(x, y) {
+      const r = document.createElementNS(NS, "rect");
+      r.setAttribute("x", (x - 2.6).toFixed(1));
+      r.setAttribute("y", (y - 2.6).toFixed(1));
+      r.setAttribute("width", "5.2");
+      r.setAttribute("height", "5.2");
+      r.setAttribute("rx", "1");
+      r.setAttribute("fill", "#2f333a");
+      r.setAttribute("opacity", "0.86");
+      holesLayer.appendChild(r);
+    }
+
+    for (let c = 1; c <= 30; c++) {
+      const x = colX(c);
+      if (c >= 2 && c <= 29 && c !== 16 && c !== 17) {
+        addHole(x, 38);
+        addHole(x, 56);
+      }
+      rows.forEach((y) => addHole(x, y));
+    }
+
+    const INFO = {
+      bus: ["Wall Ctrl", "Tap in parallel at the wall controller's R1/R2 screw terminals. Check polarity with a multimeter first: Bus + (~15 V DC idle, dips to ~7.6 V) goes to the red (+) rail; Bus \u2212 (0 V) goes to the blue (\u2212) rail."],
+      orient: ["Pinout", "Look at the flat face of your TO-92 transistor. PN2222 / 2N3904 have E-B-C left-to-right (flat side down). P2N2222A / BC337 have C-B-E, so rotate them 180\u00b0 (flat side up) \u2014 every hole stays the same!"],
+      esp32: ["ESP32", "Shares GND with the blue (\u2212) rail, reads the decoded signal on GPIO26 (internal pull-up enabled), and drives a ~19 kHz transmit carrier on GPIO25. Run a laptop on battery when debugging over USB."],
+      q1: ["Q1 \u00b7 RX", "Receive NPN transistor \u2014 acts as a safe electronic switch so the ~15 V bus never touches your 3.3 V ESP32. Plugs into 9i (E), 10i (B), 11i (C)."],
+      q2: ["Q2 \u00b7 TX", "Transmit NPN transistor \u2014 lets 3.3 V pulses from GPIO25 safely pull Bus + down through R6 to talk back on the bus. Plugs into 21i (E), 22i (B), 23i (C)."],
+      r1: ["R1 \u00b7 10k \u03a9", "Brown-Black-Orange-Gold. Plugs into 5h and 10h. Top half of the voltage divider feeding Bus + into Q1's Base column (col 10)."],
+      r2: ["R2 \u00b7 680 \u03a9", "Blue-Grey-Brown-Gold. Bridges the center trench from 10g to 10d. With R1, sets Q1's switching threshold around 10.2 V (halfway between 15.2 V idle and 7.6 V carrier dips)."],
+      r3: ["R3 \u00b7 1k \u03a9", "Brown-Black-Red-Gold. Plugs into 11h and 15h. Connects Q1's Collector to the green RX wire and protects GPIO26 from accidental high voltage."],
+      r4: ["R4 \u00b7 1k \u03a9", "Brown-Black-Red-Gold. Plugs into 18h and 22h. Limits current from ESP32 GPIO25 into Q2's Base while transmitting."],
+      r5: ["R5 \u00b7 10k \u03a9", "Brown-Black-Orange-Gold. Bridges the center trench from 22g to 22d (GND). Keeps Q2 completely OFF while the ESP32 boots or resets."],
+      r6: ["R6 \u00b7 220 \u03a9", "Red-Red-Brown-Gold. Plugs into 23h and 27h. Pulls Bus + down through Q2 during transmit bursts. (On some F-series units, 680 \u03a9 also works reliably for a gentler pull.)"],
+      col5: ["Col 5 (f\u2013j)", "All 5 holes are linked underneath: the red jumper (5f) delivers Bus + straight to R1's left leg (5h) with no extra wire."],
+      col9: ["Col 9 (f\u2013j)", "Connects Q1's Emitter leg (9i) directly to the blue GND jumper (9f)."],
+      col10: ["Col 10 (f\u2013j)", "The Receive junction: R1 (10h), R2 (10g), and Q1's middle Base leg (10i) all connect automatically via the hidden copper clip underneath!"],
+      col10top: ["Col 10 (a\u2013e)", "Isolated from f\u2013j by the center trench. Connects R2's top leg (10d) to the blue GND jumper (10a)."],
+      col11: ["Col 11 (f\u2013j)", "Connects Q1's Collector leg (11i) directly to R3's left leg (11h)."],
+      col15: ["Col 15 (f\u2013j)", "Connects R3's right leg (15h) directly to the green RX wire (15f) heading to ESP32 GPIO26."],
+      col18: ["Col 18 (f\u2013j)", "Connects the amber TX wire (18f) from ESP32 GPIO25 directly to R4's left leg (18h)."],
+      col21: ["Col 21 (f\u2013j)", "Connects Q2's Emitter leg (21i) directly to the blue GND jumper (21f)."],
+      col22: ["Col 22 (f\u2013j)", "The Transmit junction: R4 (22h), R5 (22g), and Q2's middle Base leg (22i) connect automatically underneath!"],
+      col22top: ["Col 22 (a\u2013e)", "Isolated from f\u2013j by the center trench. Connects R5's top leg (22d) to the blue GND jumper (22a)."],
+      col23: ["Col 23 (f\u2013j)", "Connects Q2's Collector leg (23i) directly to R6's left leg (23h)."],
+      col27: ["Col 27 (f\u2013j)", "Connects R6's right leg (27h) directly to the red Bus + jumper (27f)."]
+    };
+
+    const btnStep1 = document.getElementById("btn-step1");
+    const btnStep2 = document.getElementById("btn-step2");
+    const txGroup = document.getElementById("tx-group");
+    const stripsTx = document.getElementById("strips-tx");
+    const txBadge = document.getElementById("tx-badge");
+    const pillTx = document.getElementById("pill-tx");
+    const pillTxText = document.getElementById("pill-tx-text");
+
+    const btnPn = document.getElementById("btn-pn");
+    const btnBc = document.getElementById("btn-bc");
+    const q1Body = document.getElementById("q1-body");
+    const q2Body = document.getElementById("q2-body");
+    const q1Label = document.getElementById("q1-label");
+    const q2Label = document.getElementById("q2-label");
+    const orientName = document.getElementById("orient-name");
+    const orientTitle = document.getElementById("orient-title");
+    const orientShape = document.getElementById("orient-shape");
+
+    const infoTag = document.getElementById("info-tag");
+    const infoText = document.getElementById("info-text");
+    const parts = document.querySelectorAll(".part");
+
+    function setStep(step) {
+      if (step === 1) {
+        btnStep1.className = "active-primary";
+        btnStep2.className = "";
+        txGroup.style.opacity = "0.16";
+        stripsTx.style.opacity = "0.16";
+        pillTx.style.opacity = "0.45";
+        pillTxText.style.opacity = "0.45";
+        txBadge.style.display = "block";
+      } else {
+        btnStep2.className = "active-primary";
+        btnStep1.className = "";
+        txGroup.style.opacity = "1";
+        stripsTx.style.opacity = "1";
+        pillTx.style.opacity = "1";
+        pillTxText.style.opacity = "1";
+        txBadge.style.display = "none";
+      }
+    }
+
+    function setTransistor(type) {
+      if (type === "pn") {
+        btnPn.className = "active-secondary";
+        btnBc.className = "";
+        q1Body.setAttribute("d", "M 296 274 H 350 V 267 A 27 16 0 0 0 296 267 Z");
+        q2Body.setAttribute("d", "M 524 274 H 578 V 267 A 27 16 0 0 0 524 267 Z");
+        q1Label.setAttribute("y", "270");
+        q2Label.setAttribute("y", "270");
+        orientName.textContent = "PN2222 / 2N3904";
+        orientTitle.textContent = "Flat side \u2193";
+        orientShape.setAttribute("d", "M 33 218 H 81 V 211 A 24 12 0 0 0 33 211 Z");
+      } else {
+        btnBc.className = "active-secondary";
+        btnPn.className = "";
+        q1Body.setAttribute("d", "M 296 254 H 350 V 261 A 27 16 0 0 1 296 261 Z");
+        q2Body.setAttribute("d", "M 524 254 H 578 V 261 A 27 16 0 0 1 524 261 Z");
+        q1Label.setAttribute("y", "268");
+        q2Label.setAttribute("y", "268");
+        orientName.textContent = "P2N2222A / BC337";
+        orientTitle.textContent = "Flat side \u2191";
+        orientShape.setAttribute("d", "M 33 203 H 81 V 210 A 24 12 0 0 1 33 210 Z");
+      }
+    }
+
+    btnStep1.addEventListener("click", () => setStep(1));
+    btnStep2.addEventListener("click", () => setStep(2));
+    btnPn.addEventListener("click", () => setTransistor("pn"));
+    btnBc.addEventListener("click", () => setTransistor("bc"));
+
+    parts.forEach((el) => {
+      const key = el.getAttribute("data-part");
+      const show = () => {
+        parts.forEach((p) => p.classList.remove("selected"));
+        el.classList.add("selected");
+        const entry = INFO[key];
+        if (entry) {
+          infoTag.textContent = entry[0];
+          infoText.textContent = entry[1];
+          infoText.classList.remove("info-placeholder");
+        }
+      };
+      el.addEventListener("mouseenter", show);
+      el.addEventListener("click", show);
+    });
+  </script>
+</body>
+</html>
